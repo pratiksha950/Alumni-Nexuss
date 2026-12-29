@@ -1,10 +1,11 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 
 const StudentNavbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // Get logged-in user safely
   const user = (() => {
@@ -18,6 +19,15 @@ const StudentNavbar = () => {
     }
   })();
   const role = (localStorage.getItem("role") || user?.role || "student").toLowerCase();
+
+  if (
+    pathname.startsWith("/student/") ||
+    pathname.startsWith("/alumni/") ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/community"
+  ) {
+    return null;
+  }
 
   const dashboardPath =
     role === "alumni"

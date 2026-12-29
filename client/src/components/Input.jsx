@@ -18,8 +18,7 @@ function Input({
       onChange={onChange}
       autoComplete={autoComplete}
       onKeyDown={onKeyDown}
-      className="border rounded-xl h-8 w-full text-sm text-center
-        focus:outline-none focus:border-pink-700"
+      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-left text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-pink-700 focus:ring-4 focus:ring-pink-100"
     />
   );
 }

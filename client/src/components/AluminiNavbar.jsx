@@ -10,6 +10,10 @@ const AlumniNavbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  if (location.pathname.startsWith("/alumni/")) {
+    return null;
+  }
+
   const user = (() => {
     try {
       return (

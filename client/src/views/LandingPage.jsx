@@ -1,131 +1,165 @@
-import { Link } from 'react-router';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Briefcase,
+  GraduationCap,
+  Handshake,
+  Rocket,
+  ShieldCheck,
+  Star,
+  Trophy,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import Button from '../components/Button';
+import campusCommunity from '../assets/campus-community.svg';
 
-const featureCards = [
-  { title: 'Verified alumni access', text: 'Connect with graduates working at top companies and access career guidance from trusted mentors.' },
-  { title: 'Referral workflows', text: 'Track referral requests, application outcomes, and mentor follow-ups in one organized place.' },
-  { title: 'Career readiness', text: 'Discover internships, mock interviews, resume feedback, and placement updates built for your college community.' },
+const benefits = [
+  {
+    title: 'Discover Opportunities',
+    text: 'Explore internships, jobs and opportunities.',
+    icon: Rocket,
+  },
+  {
+    title: 'Connect with Alumni',
+    text: 'Get guidance from experienced alumni in your field.',
+    icon: UsersRound,
+  },
+  {
+    title: 'Grow Your Network',
+    text: 'Build meaningful professional connections.',
+    icon: Handshake,
+  },
+  {
+    title: 'Achieve More',
+    text: 'Take the next step towards your dream career.',
+    icon: Trophy,
+  },
 ];
 
 const roleCards = [
-  { role: 'Student', blurb: 'Find referrals, apply to opportunities, and build a stronger profile with alumni help.' },
-  { role: 'Alumni', blurb: 'Share openings, support students, and contribute through mentoring and endorsement.' },
-  { role: 'Admin', blurb: 'Moderate opportunities, verify members, and manage your college network with insight.' },
+  {
+    role: 'Student',
+    blurb: 'Find referrals, apply to opportunities, and build a stronger profile with alumni support.',
+    icon: UserRound,
+  },
+  {
+    role: 'Alumni',
+    blurb: 'Share opportunities, mentor students, and contribute to your college community.',
+    icon: GraduationCap,
+  },
+  {
+    role: 'Admin',
+    blurb: 'Verify members, manage opportunities, and support a thriving college network.',
+    icon: ShieldCheck,
+  },
 ];
 
 const LandingPage = () => {
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar />
+  const role = (localStorage.getItem('role') || 'student').toLowerCase();
+  const profilePath = role === 'alumni'
+    ? '/alumni/profile'
+    : role === 'admin'
+      ? '/admin/settings'
+      : '/student/profile';
 
-      <main>
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-            <div>
-              <span className="inline-flex rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
-                College-exclusive network
-              </span>
-              <h1 className="mt-6 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-                Build your next career move with your college community.
+  return (
+    <div className="an-home">
+      <div className="an-home-frame">
+        <Navbar />
+
+        <main>
+          <section className="an-home-hero">
+            <img className="an-home-scene" src={campusCommunity} alt="" aria-hidden="true" />
+            <div className="an-home-doodle" aria-hidden="true">Stronger Together<span /></div>
+
+            <div className="an-home-copy">
+              <span className="an-home-kicker"><Star size={14} fill="currentColor" aria-hidden="true" /> College Network</span>
+              <h1>
+                Build your next <em>career</em> move with your college community.
               </h1>
-              <p className="mt-5 max-w-xl text-lg text-slate-600">
-                Alumni Nexus helps students discover verified alumni, request referrals, track opportunities, and get mentorship without leaving the college network.
+              <p>
+                Alumni Nexus helps students discover verified alumni, request referrals,
+                track opportunities, and get mentorship without leaving the college network.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link to="/signup">
-                  <Button title="Join as student" size="lg" varient="primary" />
+              <div className="an-home-cta">
+                <Link to="/signup" className="an-home-primary">
+                  Join as Student <ArrowRight size={17} aria-hidden="true" />
                 </Link>
-                <Link to="/alumni/dashboard">
-                  <Button title="View alumni dashboard" size="lg" varient="outline" />
+                <Link to="/alumni/dashboard" className="an-home-secondary">
+                  <UsersRound size={17} aria-hidden="true" />
+                  View Alumni Dashboard
                 </Link>
               </div>
 
-              <div className="mt-10 flex flex-wrap gap-8 text-sm text-slate-700">
-                <div>
-                  <div className="text-3xl font-bold text-slate-900">12K+</div>
-                  <div>student profiles</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-slate-900">480+</div>
-                  <div>verified alumni</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-slate-900">9.4/10</div>
-                  <div>mentor satisfaction</div>
-                </div>
+              <div className="an-home-trust">
+                <span><BadgeCheck size={17} aria-hidden="true" /> Verified alumni</span>
+                <span><Briefcase size={16} aria-hidden="true" /> Career opportunities</span>
+                <span><Handshake size={17} aria-hidden="true" /> Peer mentorship</span>
               </div>
             </div>
 
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-500">Opportunity match</p>
-                    <p className="mt-2 text-4xl font-bold text-slate-900">92%</p>
-                  </div>
-                  <div className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">Strong fit</div>
-                </div>
+            <aside className="an-home-progress" aria-label="Profile and network preview">
+              <div className="an-home-progress-head">
+                <span className="an-home-progress-title"><ChartMark /> Your Progress</span>
+                <Link to={profilePath}>Complete Your Profile <ArrowRight size={16} aria-hidden="true" /></Link>
+              </div>
 
-                <div className="mt-8 space-y-4">
-                  {['Software Engineer Intern', 'Product Analyst', 'Data Analyst'].map((item, index) => (
-                    <div key={item} className="flex items-center justify-between rounded-xl bg-white p-3 ring-1 ring-slate-200">
-                      <div>
-                        <p className="font-semibold text-slate-800">{item}</p>
-                        <p className="text-sm text-slate-500">{index === 0 ? 'Google' : index === 1 ? 'Microsoft' : 'Amazon'}</p>
-                      </div>
-                      <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">
-                        {index === 0 ? 'Remote' : 'Bengaluru'}
-                      </span>
-                    </div>
-                  ))}
+              <div className="an-home-progress-body">
+                <div className="an-home-profile-ring" aria-hidden="true">
+                  <div><UserRound size={35} strokeWidth={1.7} /></div>
+                </div>
+                <div className="an-home-preview-list">
+                  <div><span className="an-home-mini-icon an-icon-job"><Briefcase size={18} /></span><p><strong>Find your next role</strong><small>Explore alumni opportunities</small></p></div>
+                  <div><span className="an-home-mini-icon an-icon-mentor"><UsersRound size={18} /></span><p><strong>Meet a mentor</strong><small>Get advice from your network</small></p></div>
+                  <div><span className="an-home-mini-icon an-icon-community"><Handshake size={18} /></span><p><strong>Grow together</strong><small>Build lasting connections</small></p></div>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
+            </aside>
+          </section>
 
-        <section className="bg-white py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">Why alumni nexus</p>
-              <h2 className="mt-4 text-3xl font-bold text-slate-900 sm:text-4xl">Career support built for one college community.</h2>
+          <section className="an-home-benefits" aria-labelledby="home-benefits-title">
+            <div className="an-home-benefits-heading">
+              <h2 id="home-benefits-title">Why Choose<br />Alumni Nexus?</h2>
+              <span />
             </div>
+            {benefits.map(({ title, text, icon: Icon }) => (
+              <article className="an-home-benefit" key={title}>
+                <span className="an-home-benefit-icon"><Icon size={23} strokeWidth={2} aria-hidden="true" /></span>
+                <div><h3>{title}</h3><p>{text}</p></div>
+              </article>
+            ))}
+          </section>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {featureCards.map((card) => (
-                <div key={card.title} className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
-                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-lg text-sky-700">✦</div>
-                  <h3 className="text-xl font-semibold text-slate-900">{card.title}</h3>
-                  <p className="mt-3 text-slate-600">{card.text}</p>
-                </div>
+          <section className="an-home-roles">
+            <div className="an-home-section-intro">
+              <p>One community, many ways to grow</p>
+              <h2>Built for every member of your college network.</h2>
+            </div>
+            <div className="an-home-role-grid">
+              {roleCards.map(({ role: roleName, blurb, icon: Icon }) => (
+                <article className="an-home-role-card" key={roleName}>
+                  <span><Icon size={20} aria-hidden="true" /></span>
+                  <div><h3>{roleName}</h3><p>{blurb}</p></div>
+                </article>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        </main>
 
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-sky-600">User roles</p>
-            <h2 className="mt-4 text-3xl font-bold text-slate-900 sm:text-4xl">A platform designed for every member.</h2>
-          </div>
-
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            {roleCards.map((card) => (
-              <div key={card.role} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-5 inline-flex rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-700">{card.role}</div>
-                <p className="text-slate-600">{card.blurb}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      <Footer />
+        <Footer />
+      </div>
     </div>
   );
 };
+
+const ChartMark = () => (
+  <span className="an-home-chart-mark" aria-hidden="true">
+    <span /><span /><span />
+  </span>
+);
 
 export default LandingPage;

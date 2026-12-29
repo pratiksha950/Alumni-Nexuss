@@ -1,170 +1,83 @@
-
-import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import {
-  Bars3Icon,
-  BellIcon,
-  XMarkIcon,
-} from '@heroicons/react/24/outline';
+import { Link } from 'react-router-dom';
+import { ArrowRight, GraduationCap, Menu, X } from 'lucide-react';
+
+const readStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('userData') || 'null')
+      || JSON.parse(localStorage.getItem('user') || 'null');
+  } catch {
+    return null;
+  }
+};
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const user = readStoredUser();
+  const role = (localStorage.getItem('role') || user?.role || '').toLowerCase();
+  const dashboardPath = role === 'alumni'
+    ? '/alumni/dashboard'
+    : role === 'admin'
+      ? '/admin/dashboard'
+      : '/student/dashboard';
+  const profilePath = role === 'alumni'
+    ? '/alumni/profile'
+    : role === 'admin'
+      ? '/admin/settings'
+      : '/student/profile';
 
-  // Get the logged-in user from localStorage
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
-  const role = user?.role?.toLowerCase();
-
-  const navItems = [
-    { label: 'Home', path: '/', roles: ['student', 'alumni', 'admin'] },
-    { label: 'Dashboard', path: '/student/dashboard', roles: ['student'] },
-    { label: 'Dashboard', path: '/alumni/dashboard', roles: ['alumni'] },
-    { label: 'Dashboard', path: '/admin/dashboard', roles: ['admin'] },
-  ];
-
-  const visibleItems = navItems.filter((item) =>
-    item.roles.includes(role)
-  );
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-lg font-bold text-white">
-            A
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-500">
-              College network
-            </p>
-            <p className="text-lg font-semibold text-slate-900">
-              Alumni Nexus
-            </p>
-          </div>
-        </Link>
+    <header className="an-home-header">
+      <Link to="/" className="an-home-brand" onClick={closeMenu}>
+        <span className="an-home-brand-icon"><GraduationCap aria-hidden="true" /></span>
+        <span className="an-home-brand-copy">
+          <strong>Alumni Nexus</strong>
+          <small>Connect <i>·</i> Grow <i>·</i> Thrive</small>
+        </span>
+      </Link>
 
-        {/* Desktop navigation */}
-        <div className="hidden items-center gap-7 md:flex">
-          {visibleItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className="text-sm font-medium text-slate-600 transition hover:text-sky-600"
-            >
-              {item.label}
-            </Link>
-          ))}
-          {user && (
-            <Link
-              to="/community/posts"
-              className="text-sm font-medium text-slate-600 transition hover:text-sky-600"
-            >
-              Common Posts
-            </Link>
-          )}
-        </div>
-
-        <div className="hidden items-center gap-3 md:flex">
-          {user ? (
-            <>
-              <button
-                type="button"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700"
-                aria-label="Notifications"
-              >
-                <BellIcon className="h-5 w-5" />
-              </button>
-              <Link
-                to={role === 'student' ? '/student/profile' : role === 'alumni' ? '/alumni/profile' : '/admin/dashboard'}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700"
-              >
-                Profile
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700"
-              >
-                Login
-              </Link>
-              <Link
-                to="/signup"
-                className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
-              >
-                Sign up
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 md:hidden"
-          aria-label="Toggle navigation"
-        >
-          {menuOpen ? (
-            <XMarkIcon className="h-5 w-5" />
-          ) : (
-            <Bars3Icon className="h-5 w-5" />
-          )}
-        </button>
+      <nav className="an-home-nav" aria-label="Main navigation">
+        {user ? (
+          <>
+            <Link to={dashboardPath} className="an-home-nav-link">Dashboard</Link>
+            <Link to="/community/posts" className="an-home-nav-link">Community</Link>
+            <Link to={profilePath} className="an-home-nav-link">Profile</Link>
+          </>
+        ) : (
+          <>
+            <Link to="/login" className="an-home-login">Login</Link>
+            <Link to="/signup" className="an-home-signup">Sign up <ArrowRight size={16} aria-hidden="true" /></Link>
+          </>
+        )}
       </nav>
 
-      {/* Mobile navigation */}
-      {menuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
-            {visibleItems.map((item) => (
-              <Link
-                key={item.path}
-                onClick={() => setMenuOpen(false)}
-                to={item.path}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-sky-600"
-              >
-                {item.label}
-              </Link>
-            ))}
+      <button
+        type="button"
+        className="an-home-menu-button"
+        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+      </button>
 
-            {user ? (
-              <>
-                <Link
-                  onClick={() => setMenuOpen(false)}
-                  to="/community/posts"
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-sky-600"
-                >
-                  Common Posts
-                </Link>
-                <Link
-                  onClick={() => setMenuOpen(false)}
-                  to={role === 'student' ? '/student/profile' : role === 'alumni' ? '/alumni/profile' : '/admin/dashboard'}
-                  className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700"
-                >
-                  Profile
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  onClick={() => setMenuOpen(false)}
-                  to="/login"
-                  className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700"
-                >
-                  Login
-                </Link>
-                <Link
-                  onClick={() => setMenuOpen(false)}
-                  to="/signup"
-                  className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
-                >
-                  Sign up
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
+      {menuOpen && (
+        <nav className="an-home-mobile-nav" aria-label="Mobile navigation">
+          {user ? (
+            <>
+              <Link to={dashboardPath} onClick={closeMenu}>Dashboard</Link>
+              <Link to="/community/posts" onClick={closeMenu}>Community</Link>
+              <Link to={profilePath} onClick={closeMenu}>Profile</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" onClick={closeMenu}>Login</Link>
+              <Link to="/signup" onClick={closeMenu}>Sign up <ArrowRight size={15} aria-hidden="true" /></Link>
+            </>
+          )}
+        </nav>
       )}
     </header>
   );

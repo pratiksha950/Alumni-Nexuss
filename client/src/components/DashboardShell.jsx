@@ -1,60 +1,68 @@
-import { Link, useLocation } from 'react-router';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  Briefcase,
+  CalendarDays,
+  ChartColumn,
+  ClipboardList,
+  House,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Search,
+  Settings,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 
 const roleLabels = {
   student: {
-    title: 'Student dashboard',
-    nav: [
-      { label: 'Overview', path: '/student/dashboard' },
-      { label: 'Profile', path: '/student/profile' },
-      { label: 'Opportunities', path: '/student/opportunities' },
-      { label: 'Alumni directory', path: '/student/alumni' },
-      { label: 'Referrals', path: '/student/referrals' },
-      { label: 'Mentorship', path: '/student/mentorship' },
-      { label: 'Explore sessions', path: '/student/sessions' },
-      { label: 'My bookings', path: '/student/bookings' },
-      { label: 'Update Post', path: '/community' },
+    title: 'Student workspace',
+    links: [
+      { label: 'Dashboard', path: '/student/dashboard', icon: House },
+      { label: 'My profile', path: '/student/profile', icon: UserRound },
+      { label: 'Opportunities', path: '/student/opportunities', icon: Briefcase },
+      { label: 'Alumni directory', path: '/student/alumni', icon: UsersRound },
+      { label: 'Referrals', path: '/student/referrals', icon: ClipboardList },
+      { label: 'Mentorship', path: '/student/mentorship', icon: MessageCircle },
+      { label: 'Explore sessions', path: '/student/sessions', icon: CalendarDays },
+      { label: 'My bookings', path: '/student/bookings', icon: CalendarDays },
+      { label: 'Update post', path: '/community', icon: UsersRound },
+      { label: 'Community posts', path: '/community/posts', icon: MessageCircle },
     ],
   },
   alumni: {
-    title: 'Alumni dashboard',
-    nav: [
-      { label: 'Overview', path: '/alumni/dashboard' },
-      { label: 'Profile', path: '/alumni/profile' },
-      { label: 'Opportunities', path: '/alumni/opportunities' },
-      { label: 'Referrals', path: '/alumni/referrals' },
-      { label: 'Mentorship', path: '/alumni/mentorship' },
-      { label: 'My sessions', path: '/alumni/sessions' },
-      { label: 'Booking requests', path: '/alumni/bookings' },
-      { label: 'Insights', path: '/alumni/insights' },
-      { label: 'Update Post', path: '/community' },
+    title: 'Alumni workspace',
+    links: [
+      { label: 'Dashboard', path: '/alumni/dashboard', icon: House },
+      { label: 'My profile', path: '/alumni/profile', icon: UserRound },
+      { label: 'Opportunities', path: '/alumni/opportunities', icon: Briefcase },
+      { label: 'Student referrals', path: '/alumni/referrals', icon: ClipboardList },
+      { label: 'Mentorship requests', path: '/alumni/mentorship', icon: MessageCircle },
+      { label: 'My sessions', path: '/alumni/sessions', icon: CalendarDays },
+      { label: 'Booking requests', path: '/alumni/bookings', icon: CalendarDays },
+      { label: 'Insights', path: '/alumni/insights', icon: ChartColumn },
+      { label: 'Update post', path: '/community', icon: UsersRound },
+      { label: 'Community posts', path: '/community/posts', icon: MessageCircle },
     ],
   },
   admin: {
-    title: 'Admin dashboard',
-    nav: [
-      { label: 'Overview', path: '/admin/dashboard' },
-      { label: 'Verification queue', path: '/admin/verification-requests' },
-      { label: 'Users', path: '/admin/users' },
-      { label: 'Opportunities', path: '/admin/opportunities' },
-      { label: 'Invitation codes', path: '/admin/invitation-codes' },
-      { label: 'Reports', path: '/admin/reports' },
-      { label: 'Settings', path: '/admin/settings' },
-      { label: 'Update Post', path: '/community' },
+    title: 'Administration',
+    links: [
+      { label: 'Dashboard', path: '/admin/dashboard', icon: House },
+      { label: 'Verification queue', path: '/admin/verification-requests', icon: ClipboardList },
+      { label: 'Users', path: '/admin/users', icon: UsersRound },
+      { label: 'Opportunities', path: '/admin/opportunities', icon: Briefcase },
+      { label: 'Invitation codes', path: '/admin/invitation-codes', icon: UsersRound },
+      { label: 'Reports', path: '/admin/reports', icon: ChartColumn },
+      { label: 'Settings', path: '/admin/settings', icon: Settings },
+      { label: 'Update post', path: '/community', icon: MessageCircle },
+      { label: 'Community posts', path: '/community/posts', icon: UsersRound },
     ],
   },
 };
 
-/** Derive up-to-2-letter initials from a name string. */
-const nameInitials = (name = '') =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] || '')
-    .join('')
-    .toUpperCase() || '?';
-
-/** Read the logged-in user from localStorage (stored by Login.jsx saveUserSession). */
 const getLocalUser = () => {
   try {
     return JSON.parse(localStorage.getItem('userData') || '{}');
@@ -63,115 +71,174 @@ const getLocalUser = () => {
   }
 };
 
+const getInitials = (name = '') =>
+  name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || '').join('').toUpperCase() || '?';
+
 const DashboardShell = ({ role = 'student', children, pageTitle }) => {
   const config = roleLabels[role] ?? roleLabels.student;
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const user = getLocalUser();
+  const name = localStorage.getItem('name') || user.name || user.fullName || 'Alumni Nexus member';
+  const photo = user.profilePhoto || user.photo || '';
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const matchingLinks = config.links.filter((item) =>
+    item.label.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const profilePath = role === 'student' ? '/student/profile' : role === 'alumni' ? '/alumni/profile' : '/admin/settings';
+  const dashboardPath = role === 'student' ? '/student/dashboard' : role === 'alumni' ? '/alumni/dashboard' : '/admin/dashboard';
 
-  const localUser = getLocalUser();
-  const displayName =
-    localStorage.getItem('name') || localUser.name || localUser.fullName || '';
-  const profilePhoto = localUser.profilePhoto || '';
-  const avatarInitials = nameInitials(displayName);
+  const handleSearch = (event) => {
+    event.preventDefault();
+    if (!search.trim()) return;
+    const [match] = matchingLinks;
+    if (match) {
+      navigate(match.path);
+      setSearch('');
+    }
+  };
+
+  const handleLogout = () => {
+    ['user', 'userData', 'token', 'role', 'userId', 'name', 'collegeId', 'userJwtToken'].forEach((key) =>
+      localStorage.removeItem(key),
+    );
+    navigate('/', { replace: true });
+  };
+
+  const closeMenus = () => {
+    setSidebarOpen(false);
+    setProfileOpen(false);
+    setNotificationsOpen(false);
+  };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <div className="mx-auto flex max-w-7xl gap-6 px-4 py-6 lg:px-6">
+    <div className="an-shell">
+      {sidebarOpen && <button className="an-backdrop" type="button" aria-label="Close navigation" onClick={closeMenus} />}
 
-        {/* ── Sidebar ── */}
-        <aside className="hidden w-72 shrink-0 rounded-3xl border border-slate-200 bg-slate-900 p-5 text-slate-100 shadow-sm lg:block">
-          <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-lg font-semibold text-white">
-              A
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-300">College network</p>
-              <h1 className="text-xl font-bold">Alumni Nexus</h1>
+      <aside className={`an-sidebar${sidebarOpen ? ' an-sidebar-open' : ''}`}>
+        <Link to={dashboardPath} className="an-brand" onClick={closeMenus}>
+          <span className="an-brand-mark">A</span>
+          <span className="an-brand-copy">
+            <span className="an-brand-eyebrow">College network</span>
+            <span className="an-brand-name">Alumni Nexus</span>
+          </span>
+        </Link>
+
+        <p className="an-nav-caption">{config.title}</p>
+        <nav className="an-nav" aria-label={`${role} navigation`}>
+          {config.links.map(({ label, path, icon: Icon }) => {
+            const active = pathname === path || (path !== '/community' && pathname.startsWith(`${path}/`));
+            return (
+              <Link
+                key={path}
+                to={path}
+                onClick={closeMenus}
+                className={`an-nav-link${active ? ' is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon className="an-nav-icon" aria-hidden="true" />
+                <span>{label}</span>
+                {active && <span className="an-nav-indicator" />}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="an-sidebar-footer">
+          <div className="an-sidebar-user">
+            {photo ? <img src={photo} alt="" className="an-avatar" /> : <span className="an-avatar an-avatar-initials">{getInitials(name)}</span>}
+            <span className="an-user-meta"><strong>{name}</strong><small>{role}</small></span>
+          </div>
+          <button type="button" className="an-logout" onClick={handleLogout}>
+            <LogOut className="an-nav-icon" />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="an-main">
+        <header className="an-topbar">
+          <div className="an-topbar-heading">
+            <button type="button" className="an-menu-toggle" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}>
+              <Menu />
+            </button>
+            <div className="an-breadcrumb">
+              <span>{config.title}</span>
+              <strong>{pageTitle}</strong>
             </div>
           </div>
-
-          <nav className="space-y-2">
-            {config.nav.map((item) => (
-              <Link
-                key={item.label}
-                to={item.path}
-                className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                  pathname === item.path ||
-                  (item.path === '/community/posts' &&
-                    pathname.startsWith('/community/posts/'))
-                    ? 'bg-sky-500 text-white'
-                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <span>{item.label}</span>
-                <span>→</span>
-              </Link>
-            ))}
-          </nav>
-
-          {/* Logged-in user chip at the bottom of the sidebar */}
-          {displayName && (
-            <div className="mt-8 flex items-center gap-3 rounded-2xl bg-slate-800 px-4 py-3">
-              {profilePhoto ? (
-                <img
-                  src={profilePhoto}
-                  alt={displayName}
-                  className="h-9 w-9 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500 text-sm font-bold text-white">
-                  {avatarInitials}
-                </div>
+          <div className="an-topbar-actions">
+            <form className="an-search" onSubmit={handleSearch} role="search">
+              <Search aria-hidden="true" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search your workspace"
+                aria-label="Search navigation"
+                list="an-search-links"
+              />
+              <datalist id="an-search-links">
+                {matchingLinks.map((item) => <option key={item.path} value={item.label} />)}
+              </datalist>
+              {search && matchingLinks.length > 0 && (
+                <button type="submit" className="an-search-submit" aria-label={`Go to ${matchingLinks[0].label}`}>↵</button>
               )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-100">{displayName}</p>
-                <p className="text-xs capitalize text-slate-400">{role}</p>
-              </div>
-            </div>
-          )}
-        </aside>
+            </form>
 
-        {/* ── Main content ── */}
-        <main className="flex-1 rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <header className="flex flex-col gap-4 border-b border-slate-200 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.2em] text-sky-600">{config.title}</p>
-              <h2 className="mt-1 text-2xl font-semibold text-slate-900">{pageTitle}</h2>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Mobile community shortcut */}
-              <Link
-                to="/community/posts"
-                className="rounded-xl bg-sky-50 px-3 py-2 text-sm font-medium text-sky-700 hover:bg-sky-100 lg:hidden"
+            <div className="an-menu-anchor">
+              <button
+                type="button"
+                className={`an-icon-button${notificationsOpen ? ' is-open' : ''}`}
+                aria-label="Open quick links"
+                aria-expanded={notificationsOpen}
+                onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false); }}
               >
-                Common Posts
-              </Link>
-
-              {/* Display name (desktop only) */}
-              {displayName && (
-                <span className="hidden text-sm font-medium text-slate-700 lg:block">
-                  {displayName}
-                </span>
-              )}
-
-              {/* Avatar */}
-              {profilePhoto ? (
-                <img
-                  src={profilePhoto}
-                  alt={displayName}
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-sky-200"
-                />
-              ) : (
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-600 text-sm font-semibold text-white">
-                  {avatarInitials || '?'}
+                <Bell />
+              </button>
+              {notificationsOpen && (
+                <div className="an-popover">
+                  <strong>Quick links</strong>
+                  {config.links.filter((item) => /booking|request|verification|referral/i.test(item.label)).slice(0, 4).map((item) => (
+                    <Link key={item.path} to={item.path} onClick={closeMenus}>{item.label}<span>›</span></Link>
+                  ))}
+                  {!config.links.some((item) => /booking|request|verification|referral/i.test(item.label)) && (
+                    <p>You’re all caught up. New activity will appear here.</p>
+                  )}
                 </div>
               )}
             </div>
-          </header>
 
-          <div className="p-5 sm:p-6">{children}</div>
+            <div className="an-menu-anchor">
+              <button
+                type="button"
+                className="an-profile-button"
+                aria-expanded={profileOpen}
+                onClick={() => { setProfileOpen((open) => !open); setNotificationsOpen(false); }}
+              >
+                {photo ? <img src={photo} alt="" className="an-avatar" /> : <span className="an-avatar an-avatar-initials">{getInitials(name)}</span>}
+                <span className="an-profile-label"><strong>{name}</strong><small>{role}</small></span>
+              </button>
+              {profileOpen && (
+                <div className="an-popover an-profile-popover">
+                  <Link to={profilePath} onClick={closeMenus}>View profile<span>›</span></Link>
+                  {role === 'admin' && <Link to="/admin/settings" onClick={closeMenus}>Settings<span>›</span></Link>}
+                  <button type="button" onClick={handleLogout}>Log out<span>↗</span></button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="an-page">
+          <div className="an-page-title">
+            <p>{config.title}</p>
+            <h1>{pageTitle}</h1>
+          </div>
+          <div className="an-page-content">{children}</div>
         </main>
-
       </div>
     </div>
   );

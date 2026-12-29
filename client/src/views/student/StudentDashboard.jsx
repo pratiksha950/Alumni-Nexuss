@@ -10,18 +10,21 @@ import ProfileCompletion from '../../components/ProfileCompletion';
 import CreatePost from '../../components/community/CreatePost';
 import PostCard from '../../components/community/PostCard';
 
-import {
-  studentStats,
-  featuredOpportunities,
-  alumniRecommendations,
-  recentUpdates,
-} from '../../data/mockData';
 const StudentDashboard = () => {
   const navigate = useNavigate();
 
   const [studentName, setStudentName] = useState('Student');
+  const [dashboardLoadedAt] = useState(() => Date.now());
   const [profile, setProfile] = useState({});
   const [profileLoading, setProfileLoading] = useState(true);
+  const [opportunities, setOpportunities] = useState([]);
+  const [alumniMentors, setAlumniMentors] = useState([]);
+  const [alumniCount, setAlumniCount] = useState(0);
+  const [referralRequests, setReferralRequests] = useState([]);
+  const [mentorshipRequests, setMentorshipRequests] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState('');
 
   // Community posts state on student dashboard
   const [recentPosts, setRecentPosts] = useState([]);
@@ -44,6 +47,31 @@ const StudentDashboard = () => {
       },
     };
   }, []);
+
+  const fetchDashboardSummary = useCallback(async () => {
+    setSummaryLoading(true);
+    setSummaryError('');
+    try {
+      const [opportunitiesRes, alumniRes, referralsRes, mentorshipRes, bookingsRes] = await Promise.all([
+        api.get('/api/opportunities', getAuthConfig()),
+        api.get('/api/alumni?page=1&limit=3', getAuthConfig()),
+        api.get('/api/referrals', getAuthConfig()),
+        api.get('/api/mentorship-requests', getAuthConfig()),
+        api.get('/api/bookings/my-bookings', getAuthConfig()),
+      ]);
+      setOpportunities(Array.isArray(opportunitiesRes.data?.data) ? opportunitiesRes.data.data : []);
+      setAlumniMentors(Array.isArray(alumniRes.data?.data) ? alumniRes.data.data : []);
+      setAlumniCount(Number(alumniRes.data?.pagination?.total) || 0);
+      setReferralRequests(Array.isArray(referralsRes.data?.data) ? referralsRes.data.data : []);
+      setMentorshipRequests(Array.isArray(mentorshipRes.data?.data) ? mentorshipRes.data.data : []);
+      setBookings(Array.isArray(bookingsRes.data?.data) ? bookingsRes.data.data : []);
+    } catch (error) {
+      console.error('Unable to load student dashboard summary:', error.response?.data || error.message);
+      setSummaryError(error.response?.data?.message || 'Some dashboard information could not be loaded.');
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [getAuthConfig]);
 
   // Get the logged-in student's name from localStorage.
   useEffect(() => {
@@ -170,10 +198,12 @@ const StudentDashboard = () => {
   useEffect(() => {
     fetchProfile();
     fetchRecentPosts();
+    fetchDashboardSummary();
 
     const handleFocus = () => {
       fetchProfile();
       fetchRecentPosts();
+      fetchDashboardSummary();
     };
 
     window.addEventListener('focus', handleFocus);
@@ -181,7 +211,7 @@ const StudentDashboard = () => {
     return () => {
       window.removeEventListener('focus', handleFocus);
     };
-  }, [fetchProfile, fetchRecentPosts]);
+  }, [fetchProfile, fetchRecentPosts, fetchDashboardSummary]);
 
   // Current logged in user info for posts and comments
   const localUser = (() => {
@@ -213,6 +243,37 @@ const StudentDashboard = () => {
     localUser.verificationStatus === 'verified' ||
     localUser.verified === true ||
     profile.verificationStatus === 'verified';
+
+  const openOpportunities = opportunities.filter((item) => item.status === 'open');
+  const pendingReferrals = referralRequests.filter((item) => item.status === 'pending').length;
+  const pendingMentorship = mentorshipRequests.filter((item) => item.status === 'pending').length;
+  const upcomingBookings = bookings
+    .filter((booking) =>
+      booking.bookingStatus === 'Confirmed' &&
+      new Date(`${booking.bookingDate}T${booking.bookingTime}:00`).getTime() > dashboardLoadedAt,
+    )
+    .sort((a, b) =>
+      new Date(`${a.bookingDate}T${a.bookingTime}:00`).getTime() -
+      new Date(`${b.bookingDate}T${b.bookingTime}:00`).getTime(),
+    );
+  const recentRequests = [
+    ...referralRequests.map((item) => ({
+      id: `referral-${item._id}`,
+      title: item.opportunity?.title || 'Referral request',
+      context: item.alumni?.name ? `With ${item.alumni.name}` : 'Referral',
+      status: item.status,
+      createdAt: item.createdAt,
+      path: '/student/referrals',
+    })),
+    ...mentorshipRequests.map((item) => ({
+      id: `mentorship-${item._id}`,
+      title: item.topic || 'Mentorship request',
+      context: item.mentor?.name ? `With ${item.mentor.name}` : 'Mentorship',
+      status: item.status,
+      createdAt: item.createdAt,
+      path: '/student/mentorship',
+    })),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 4);
 
   // Handler when a post is published from the Student Dashboard
   const handlePostCreated = (newPost) => {
@@ -446,6 +507,21 @@ const StudentDashboard = () => {
             loading={profileLoading}
           />
 
+          <section className="an-opportunity-hero">
+            <div className="an-opportunity-copy">
+              <p>Career opportunities</p>
+              <h2>Make your next move with your alumni network.</h2>
+              <span>Explore internships and roles shared by people who know your college community.</span>
+              <div className="an-opportunity-actions">
+                <Link to="/student/opportunities" className="an-hero-primary">Explore opportunities <span aria-hidden="true">→</span></Link>
+                <Link to="/student/alumni" className="an-hero-secondary">Meet alumni</Link>
+              </div>
+            </div>
+            <div className="an-hero-art" aria-hidden="true">
+              <span>✦</span><span>↗</span><i />
+            </div>
+          </section>
+
           <section className="flex flex-col gap-4 rounded-3xl border border-sky-100 bg-gradient-to-r from-sky-50 to-indigo-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">
@@ -474,21 +550,24 @@ const StudentDashboard = () => {
             </div>
           </section>
 
-          {/* Student statistics */}
-          <section className="grid gap-4 md:grid-cols-3">
-            {studentStats.map((stat, index) => (
-              <StatCard
-                key={stat.label}
-                {...stat}
-                accent={
-                  index % 2 === 0
-                    ? 'indigo'
-                    : index === 1
-                      ? 'emerald'
-                      : 'amber'
-                }
-              />
-            ))}
+          {summaryError && (
+            <p role="status" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {summaryError}
+            </p>
+          )}
+
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            {summaryLoading ? (
+              [0, 1, 2, 3, 4].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)
+            ) : (
+              [
+                { label: 'Open opportunities', value: openOpportunities.length, detail: 'Available in your network', icon: '↗' },
+                { label: 'Alumni mentors', value: alumniCount || alumniMentors.length, detail: 'Members in your alumni network', icon: '✦' },
+                { label: 'Upcoming sessions', value: upcomingBookings.length, detail: 'Confirmed mentorship sessions', icon: '◷' },
+                { label: 'Mentorship requests', value: mentorshipRequests.length, detail: `${pendingMentorship} awaiting a response`, icon: '◎' },
+                { label: 'Referral requests', value: referralRequests.length, detail: `${pendingReferrals} under review`, icon: '↗' },
+              ].map((stat) => <StatCard key={stat.label} {...stat} />)
+            )}
           </section>
 
           {/* ═════════════════════════════════════════════════════════════════════
@@ -599,12 +678,12 @@ const StudentDashboard = () => {
             </div>
           </section>
 
-          {/* Opportunities and status updates */}
+          {/* Live opportunities and upcoming sessions */}
           <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center justify-between">
                 <h3 className="text-xl font-semibold text-slate-900">
-                  Recommended opportunities
+                  Recently posted opportunities
                 </h3>
 
                 <button
@@ -616,10 +695,13 @@ const StudentDashboard = () => {
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {featuredOpportunities.map((item) => (
+              {summaryLoading ? (
+                <div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-20 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+              ) : openOpportunities.length ? (
+                <div className="space-y-4">
+                {openOpportunities.slice(0, 3).map((item) => (
                   <div
-                    key={item.title}
+                    key={item._id}
                     className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"
                   >
                     <div>
@@ -627,65 +709,77 @@ const StudentDashboard = () => {
                         {item.title}
                       </p>
 
-                      <p className="text-sm text-slate-600">
-                        {item.company} · {item.type} · {item.location}
-                      </p>
+                      <p className="text-sm text-slate-600">{item.company} · {item.type} · {item.location}</p>
                     </div>
-
-                    <div className="text-right">
-                      <div className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                        {item.match}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => navigate('/student/opportunities')}
-                        className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Apply
-                      </button>
-                    </div>
+                    <button type="button" onClick={() => navigate('/student/opportunities')} className="shrink-0 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50">Explore</button>
                   </div>
                 ))}
-              </div>
+                </div>
+              ) : (
+                <div className="an-empty-state">No open opportunities are available right now.</div>
+              )}
             </div>
 
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center justify-between">
                 <h3 className="text-xl font-semibold text-slate-900">
-                  Recent status updates
+                  Upcoming mentorship sessions
                 </h3>
 
                 <button
                   type="button"
-                  onClick={() => navigate('/student/opportunities')}
-                  className="text-sm font-medium text-indigo-600"
+                  onClick={() => navigate('/student/bookings')}
+                  className="text-sm font-medium text-sky-600"
                 >
-                  Track
+                  View bookings
                 </button>
               </div>
 
-              <div className="space-y-3">
-                {recentUpdates.map((item) => (
+              {summaryLoading ? (
+                <div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+              ) : upcomingBookings.length ? (
+                <div className="space-y-3">
+                {upcomingBookings.slice(0, 3).map((booking) => (
                   <div
-                    key={item.title}
+                    key={booking._id}
                     className="rounded-2xl bg-slate-50 p-3"
                   >
-                    <p className="font-medium text-slate-800">
-                      {item.title}
+                    <p className="font-medium text-slate-800">{booking.sessionId?.title || 'Mentorship session'}</p>
+                    <p className="mt-1 text-sm text-slate-600">With {booking.alumniId?.name || 'your alumni mentor'}</p>
+                    <p className="mt-2 text-xs font-medium text-sky-700">
+                      {new Date(`${booking.bookingDate}T00:00:00`).toLocaleDateString()} · {booking.bookingTime}
                     </p>
+                  </div>
+                ))}
+                </div>
+              ) : (
+                <div className="an-empty-state">Confirmed sessions will appear here once they are booked.</div>
+              )}
+            </div>
+          </section>
 
-                    <div className="mt-2 flex items-center justify-between text-sm text-slate-600">
-                      <span>{item.company}</span>
-
-                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
-                        {item.status}
-                      </span>
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-xl font-semibold text-slate-900">Recent requests</h3>
+              <button type="button" onClick={() => navigate('/student/mentorship')} className="text-sm font-medium text-sky-600">View requests</button>
+            </div>
+            {summaryLoading ? (
+              <div className="grid gap-3 sm:grid-cols-2">{[0, 1].map((item) => <div key={item} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+            ) : recentRequests.length ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {recentRequests.map((item) => (
+                  <div key={item.id} className="rounded-2xl bg-slate-50 p-3">
+                    <p className="font-medium text-slate-800">{item.title}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-sm text-slate-600">
+                      <span>{item.context}</span>
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">{item.status}</span>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            ) : (
+              <div className="an-empty-state">Your mentorship and referral activity will appear here.</div>
+            )}
           </section>
 
           {/* Alumni recommendations and quick actions */}
@@ -693,7 +787,7 @@ const StudentDashboard = () => {
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center justify-between">
                 <h3 className="text-xl font-semibold text-slate-900">
-                  Verified alumni
+                  Recommended alumni
                 </h3>
 
                 <button
@@ -705,20 +799,30 @@ const StudentDashboard = () => {
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {alumniRecommendations.map((alumni) => (
+              {summaryLoading ? (
+                <div className="space-y-3">{[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
+              ) : alumniMentors.length ? (
+                <div className="space-y-4">
+                {alumniMentors.map((alumni) => (
                   <div
-                    key={alumni.name}
+                    key={alumni._id}
                     className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3"
                   >
-                    <div>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {alumni.profilePhoto ? (
+                        <img src={alumni.profilePhoto} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <span className="an-avatar an-avatar-initials">{(alumni.name || 'A').charAt(0).toUpperCase()}</span>
+                      )}
+                      <div className="min-w-0">
                       <p className="font-semibold text-slate-900">
                         {alumni.name}
                       </p>
 
                       <p className="text-sm text-slate-600">
-                        {alumni.role} · {alumni.company}
+                        {alumni.jobTitle || 'Alumni'} · {alumni.company || 'Your college network'}
                       </p>
+                      </div>
                     </div>
 
                     <button
@@ -726,11 +830,14 @@ const StudentDashboard = () => {
                       onClick={() => navigate('/student/alumni')}
                       className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
                     >
-                      Connect
+                      Explore
                     </button>
                   </div>
                 ))}
-              </div>
+                </div>
+              ) : (
+                <div className="an-empty-state">No alumni profiles are available yet.</div>
+              )}
             </div>
 
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">

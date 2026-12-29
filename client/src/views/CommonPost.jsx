@@ -1,11 +1,10 @@
 /**
  * client/src/views/CommonPost.jsx
  * ──────────────────────────────────────────────────────────────────────────────
- * Common Posts Feed – A separate, dedicated college-wide feed page where ONLY
- * posts are visible (no upload / post composer on this page).
+ * Common Posts Feed – The college-wide post feed (no composer on this page).
  *
  * Features:
- *   ✓ Separate standalone page layout with top navigation bar (no left sidebar).
+ *   ✓ Uses the shared role-aware authenticated workspace layout.
  *   ✓ No upload / post creation options on this page (posts are created on Update Post / Dashboard).
  *   ✓ Real-time MongoDB synchronization: fetches and displays all student & alumni posts.
  *   ✓ Reverse chronological order (latest posts first).
@@ -33,7 +32,7 @@ import api from "../api.js";
 import toast, { Toaster } from 'react-hot-toast';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import StudentNavbar from '../components/StudentNavbar.jsx';
+import DashboardShell from '../components/DashboardShell.jsx';
 import PostCard from '../components/community/PostCard.jsx';
 
 /* ── Constants ── */
@@ -98,7 +97,7 @@ const PostSkeleton = () => (
 );
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   CommonPost Component (Separate standalone page, posts only)
+   CommonPost Component (shared authenticated shell, posts only)
 ══════════════════════════════════════════════════════════════════════════════ */
 const CommonPost = () => {
   const { postId } = useParams();
@@ -472,13 +471,10 @@ const CommonPost = () => {
   /* ═══════════ Render View ═══════════ */
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900">
-      {/* Standalone Top Navigation Bar */}
-      <StudentNavbar />
+    <DashboardShell role={userRole} pageTitle={postId ? 'Community post' : 'Community posts'}>
       <Toaster position="top-right" />
 
-      {/* Main Content Area (Centered Feed, No Sidebar, No Upload Option) */}
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <main className="mx-auto max-w-4xl space-y-6">
 
       
        
@@ -647,7 +643,7 @@ const CommonPost = () => {
         )}
 
       </main>
-    </div>
+    </DashboardShell>
   );
 };
 

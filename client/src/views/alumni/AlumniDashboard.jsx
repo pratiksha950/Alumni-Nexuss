@@ -11,6 +11,8 @@ const AlumniDashboard = () => {
   const [stats, setStats] = useState(null);
   const [mentorship, setMentorship] = useState([]);
   const [referrals, setReferrals] = useState([]);
+  const [publishedSessions, setPublishedSessions] = useState(0);
+  const [studentsConnected, setStudentsConnected] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const name = (() => {
@@ -24,14 +26,26 @@ const AlumniDashboard = () => {
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${getToken()}` };
-      const [statsRes, mentorRes, refRes] = await Promise.all([
+      const [statsRes, mentorRes, refRes, sessionsRes, bookingsRes] = await Promise.all([
         api.get(`/api/alumni/stats/me`, { headers }),
         api.get(`/api/mentorship-requests`, { headers }),
         api.get(`/api/referrals`, { headers }),
+        api.get(`/api/sessions/my-sessions`, { headers }),
+        api.get(`/api/bookings/alumni-bookings`, { headers }),
       ]);
       setStats(statsRes.data.data);
       setMentorship((mentorRes.data.data || []).filter((r) => r.status === "pending").slice(0, 4));
       setReferrals((refRes.data.data || []).filter((r) => r.status === "pending").slice(0, 4));
+      setPublishedSessions((sessionsRes.data.data || []).filter((session) => session.status === "Published").length);
+      const connectedIds = [
+        ...(mentorRes.data.data || [])
+          .filter((request) => request.status === "accepted")
+          .map((request) => request.student?._id),
+        ...(bookingsRes.data.data || [])
+          .filter((booking) => ["accepted", "confirmed", "completed"].includes(String(booking.bookingStatus).toLowerCase()))
+          .map((booking) => booking.studentId?._id),
+      ].filter(Boolean);
+      setStudentsConnected(new Set(connectedIds.map(String)).size);
     } catch (err) {
       console.error("dashboard error:", err);
     } finally {
@@ -43,10 +57,12 @@ const AlumniDashboard = () => {
 
   const statCards = stats
     ? [
-        { label: "Opportunities posted", value: stats.totalOpportunities, icon: "💼" },
-        { label: "Pending referrals", value: stats.pendingReferrals, icon: "🔗" },
-        { label: "Pending mentorship", value: stats.pendingMentorship, icon: "🤝" },
-        { label: "Referrals approved", value: stats.resolvedReferrals, icon: "✅" },
+        { label: "Students connected", value: studentsConnected, detail: "Students in active mentoring and sessions", icon: "◎" },
+        { label: "Pending mentorship", value: stats.pendingMentorship, detail: "Requests waiting for your response", icon: "✦" },
+        { label: "Active sessions", value: publishedSessions, detail: "Published mentorship sessions", icon: "◷" },
+        { label: "Opportunities posted", value: stats.totalOpportunities, detail: "Shared with your college network", icon: "↗" },
+        { label: "Referral requests", value: stats.pendingReferrals, detail: "Requests waiting for your response", icon: "↗" },
+        { label: "Referrals approved", value: stats.resolvedReferrals, detail: "Students you have referred", icon: "✓" },
       ]
     : [];
 
@@ -80,7 +96,7 @@ const AlumniDashboard = () => {
             {[...Array(4)].map((_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}
           </div>
         ) : (
-          <section className="grid gap-4 md:grid-cols-4">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {statCards.map((s, i) => (
               <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon}
                 accent={["emerald", "sky", "amber", "indigo"][i % 4]} />

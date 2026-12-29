@@ -5,26 +5,27 @@ import StatCard from "../../components/StatCard";
 const getToken = () =>
   localStorage.getItem("token") || localStorage.getItem("userJwtToken") || "";
 
-const colorMap = { student: "indigo", alumni: "emerald", admin: "sky" };
-
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
+  const [verifiedAlumni, setVerifiedAlumni] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${getToken()}` };
-      const [statsRes, usersRes, oppsRes] = await Promise.all([
+      const [statsRes, usersRes, oppsRes, verifiedRes] = await Promise.all([
         api.get(`/api/admin/stats`, { headers }),
         api.get(`/api/admin/users?limit=8`, { headers }),
         api.get(`/api/admin/opportunities?limit=5`, { headers }),
+        api.get(`/api/admin/users?role=alumni&status=verified&limit=1`, { headers }),
       ]);
       setStats(statsRes.data.data);
       setUsers(usersRes.data.data || []);
       setOpportunities(oppsRes.data.data || []);
+      setVerifiedAlumni(Number(verifiedRes.data.pagination?.total) || 0);
     } catch (err) {
       console.error("fetchAll error:", err);
     } finally {
@@ -38,12 +39,13 @@ const AdminDashboard = () => {
 
   const statCards = stats
     ? [
-        { label: "Total users", value: stats.totalUsers, trend: "+", icon: "👥" },
-        { label: "Alumni", value: stats.totalAlumni, trend: "+", icon: "🎓" },
-        { label: "Students", value: stats.totalStudents, trend: "+", icon: "📚" },
-        { label: "Pending verifications", value: stats.pendingVerifications, trend: "!", icon: "⏳" },
-        { label: "Opportunities", value: stats.totalOpportunities, trend: "+", icon: "💼" },
-        { label: "Open roles", value: stats.pendingOpportunities, trend: "+", icon: "🟢" },
+        { label: "Total members", value: stats.totalUsers, icon: "◎" },
+        { label: "Registered alumni", value: stats.totalAlumni, icon: "✦" },
+        { label: "Registered students", value: stats.totalStudents, icon: "⌂" },
+        { label: "Pending verifications", value: stats.pendingVerifications, icon: "◷" },
+        { label: "Verified alumni", value: verifiedAlumni, icon: "✓" },
+        { label: "Opportunities", value: stats.totalOpportunities, icon: "↗" },
+        { label: "Open roles", value: stats.pendingOpportunities, icon: "•" },
       ]
     : [];
 
@@ -52,13 +54,13 @@ const AdminDashboard = () => {
       <div className="space-y-6">
         {/* STATS */}
         {loading ? (
-          <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
             ))}
           </div>
         ) : (
-          <section className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {statCards.map((s, i) => (
               <StatCard
                 key={s.label}

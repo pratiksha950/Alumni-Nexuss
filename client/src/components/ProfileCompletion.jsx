@@ -1,5 +1,6 @@
 
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 
 const calculateProfileCompletion = (profile = {}) => {
   const fields = [
@@ -66,48 +67,34 @@ const ProfileCompletion = ({
   }
 
   return (
-    <section className="rounded-3xl border border-sky-100 bg-sky-50 p-6">
-      <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-600">
-        Profile completeness
-      </p>
-
-      <h3 className="mt-2 text-3xl font-semibold text-slate-900">
-        {loading ? 'Calculating...' : `${percentage}% complete`}
-      </h3>
-
+    <section className="an-completion-card">
+      <div className="an-completion-copy">
+        <p className="an-eyebrow">Your profile</p>
+        <h3>{loading ? 'Checking your profile' : percentage === 100 ? 'You’re all set' : 'Make your profile stand out'}</h3>
+        <p>
+          {loading
+            ? 'Loading your profile information...'
+            : percentage === 100
+              ? 'Your profile is complete and ready to help you connect.'
+              : 'Add your experience, skills, and education to help alumni find the right ways to support you.'}
+        </p>
+        {!loading && percentage < 100 && (
+          <Link to="/student/profile" className="an-completion-link">
+            Complete your profile <span aria-hidden="true">→</span>
+          </Link>
+        )}
+      </div>
       <div
-        className="mt-4 h-3 w-full max-w-xl overflow-hidden rounded-full bg-sky-100"
+        className="an-completion-ring"
         role="progressbar"
         aria-label="Profile completeness"
-        aria-valuenow={percentage}
+        aria-valuenow={loading ? 0 : percentage}
         aria-valuemin={0}
         aria-valuemax={100}
+        style={{ '--an-progress': `${loading ? 0 : percentage}%` }}
       >
-        <div
-          className="h-full rounded-full bg-sky-600 transition-all duration-500"
-          style={{ width: `${percentage}%` }}
-        />
+        <div><strong>{loading ? '—' : `${percentage}%`}</strong><span>complete</span></div>
       </div>
-
-      <p className="mt-3 text-slate-600">
-        {loading
-          ? 'Loading your profile information...'
-          : percentage === 100
-            ? 'Your profile looks complete!'
-            : 'Add your personal details, education, skills, projects, and certifications.'}
-      </p>
-
-      {!loading && percentage < 100 && (
-        <button
-          type="button"
-          onClick={() => {
-            window.location.href = '/student/profile';
-          }}
-          className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
-        >
-          Complete Profile
-        </button>
-      )}
     </section>
   );
 };
