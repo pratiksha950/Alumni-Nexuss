@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
 import api from "../../api.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  ShieldCheck,
+  UsersRound,
+} from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 
 import { setPageTitle } from "../../utils.jsx";
 import Input from "../../components/Input.jsx";
-import backicon from "../../assets/back.png";
 import GoogleSignInButton from "../../components/GoogleSignInButton.jsx";
+import AuthLayout from "../../components/AuthLayout.jsx";
 
 function getDashboardPath(role) {
   switch (role?.toLowerCase()) {
@@ -30,6 +39,7 @@ function Signup() {
   const [createdCode, setCreatedCode] = useState("");
   const [googleCredential, setGoogleCredential] = useState("");
   const [googleProfile, setGoogleProfile] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -283,172 +293,211 @@ function Signup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-r from-slate-100 to-teal-50">
-      <div className="flex min-h-screen items-center justify-center px-4 py-10">
-        <Link to="/" aria-label="Back to home">
-          <img
-            src={backicon}
-            alt="Back"
-            className="fixed left-6 top-6 h-8 cursor-pointer transition duration-200 hover:scale-110"
-          />
-        </Link>
-
-        <div className="w-full max-w-md rounded-xl border border-green-300 bg-white p-6 shadow-xl sm:p-8">
-          <h1 className="mb-2 text-center text-3xl font-semibold text-green-700">
-            {step === 1 ? "Create Account" : "Complete Registration"}
-          </h1>
-
-          <p className="mb-6 text-center text-sm text-gray-500">
+    <AuthLayout>
+      <div className="an-auth-card an-auth-signup-card">
+        <div className="an-auth-heading">
+          <span className="an-auth-eyebrow"><UsersRound size={15} aria-hidden="true" /> Join your college network</span>
+          <h1>{step === 1 ? "Create Account" : "Complete Registration"}</h1>
+          <p>
             {step === 1
-              ? "Join your college community on Alumni Nexus."
-              : "Select your role and provide your college details."}
+              ? "Start building meaningful connections with your college community."
+              : "Choose how you would like to take part in Alumni Nexus."}
           </p>
+        </div>
 
-          {/* STEP 1: Basic details or Google */}
-          {step === 1 && (
-            <>
-              <form
-                onSubmit={handleBasicDetailsSubmit}
-                className="space-y-4"
-              >
+        <div className="an-auth-steps" aria-label={`Registration step ${step} of 2`}>
+          <span className={step >= 1 ? "is-current" : ""}>Your details</span>
+          <i />
+          <span className={step >= 2 ? "is-current" : ""}>Your community</span>
+        </div>
+
+        {step === 1 && (
+          <>
+            <form className="an-auth-form" onSubmit={handleBasicDetailsSubmit}>
+              <div className="an-auth-field">
+                <label htmlFor="signup-name">Full name</label>
                 <Input
+                  id="signup-name"
                   type="text"
                   name="name"
                   placeholder="Enter your full name"
                   value={form.name}
                   onChange={handleChange}
+                  autoComplete="name"
                   required
                 />
-
-                <Input
-                  type="email"
-                  name="email"
-                  placeholder="Enter your email"
-                  value={form.email}
-                  onChange={handleChange}
-                  required
-                />
-
-                <Input
-                  type="password"
-                  name="password"
-                  placeholder="Create a password (min. 8 characters)"
-                  value={form.password}
-                  onChange={handleChange}
-                  minLength={8}
-                  required
-                />
-
-                <button
-                  type="submit"
-                  className="w-full rounded-lg bg-green-700 px-4 py-3 font-medium text-white transition hover:bg-green-800"
-                >
-                  Continue
-                </button>
-              </form>
-
-              <div className="my-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-sm text-gray-500">OR</span>
-                <div className="h-px flex-1 bg-gray-200" />
               </div>
 
+              <div className="an-auth-field">
+                <label htmlFor="signup-email">Email address</label>
+                <Input
+                  id="signup-email"
+                  type="email"
+                  name="email"
+                  placeholder="you@college.edu"
+                  value={form.email}
+                  onChange={handleChange}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+
+              <div className="an-auth-field">
+                <label htmlFor="signup-password">Create password</label>
+                <div className="an-auth-input-wrap">
+                  <Input
+                    id="signup-password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    placeholder="At least 8 characters"
+                    value={form.password}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                  />
+                  <button
+                    className="an-auth-password-toggle"
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+                <small className="an-auth-hint">Use at least 8 characters.</small>
+              </div>
+
+              <button type="submit" className="an-auth-submit">
+                Continue <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </form>
+
+            <div className="an-auth-divider"><span>or continue with</span></div>
+            <div className="an-auth-google">
               <GoogleSignInButton
                 action="register"
                 onSuccess={handleGoogleAuthSuccess}
                 onError={(message) => toast.error(message)}
               />
-            </>
-          )}
+            </div>
+          </>
+        )}
 
-          {/* STEP 2: Role and college details */}
-          {step === 2 && (
-            <>
-              {googleCredential && (
-                <div className="mb-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-                  <p className="font-medium">Google account verified</p>
-                  <p className="mt-1">
-                    {googleProfile?.email || form.email}
-                  </p>
+        {step === 2 && (
+          <>
+            {googleCredential && (
+              <div className="an-auth-verified">
+                <ShieldCheck size={18} aria-hidden="true" />
+                <span><strong>Google account verified</strong><small>{googleProfile?.email || form.email}</small></span>
+              </div>
+            )}
+
+            <form className="an-auth-form" onSubmit={handleRegistrationSubmit}>
+              <fieldset className="an-auth-role-fieldset">
+                <legend>Choose your account type</legend>
+                <div className="an-auth-role-grid" role="radiogroup" aria-label="Choose registration type">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={form.role === "student"}
+                    className={`an-auth-role-card ${form.role === "student" ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setForm((previous) => ({ ...previous, role: "student" }));
+                      setCreatedCode("");
+                    }}
+                  >
+                    <span className="an-auth-role-icon"><GraduationCap size={21} aria-hidden="true" /></span>
+                    <strong>Student</strong>
+                    <small>Find mentors, referrals and career opportunities.</small>
+                    <i aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={form.role === "alumni"}
+                    className={`an-auth-role-card ${form.role === "alumni" ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setForm((previous) => ({ ...previous, role: "alumni" }));
+                      setCreatedCode("");
+                    }}
+                  >
+                    <span className="an-auth-role-icon"><UsersRound size={20} aria-hidden="true" /></span>
+                    <strong>Alumni</strong>
+                    <small>Guide students and share your experience.</small>
+                    <i aria-hidden="true" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={`an-auth-admin-role ${form.role === "admin" ? "is-selected" : ""}`}
+                  aria-pressed={form.role === "admin"}
+                  onClick={() => {
+                    setForm((previous) => ({ ...previous, role: "admin" }));
+                    setCreatedCode("");
+                  }}
+                >
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  Register as a college administrator
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </fieldset>
+
+              {form.role === "student" && (
+                <div className="an-auth-role-details">
+                  <div className="an-auth-detail-heading">
+                    <GraduationCap size={19} aria-hidden="true" />
+                    <span><strong>Student Registration</strong><small>Verify your connection to the college.</small></span>
+                  </div>
+                  <div className="an-auth-field">
+                    <label htmlFor="student-invitation">College invitation code</label>
+                    <Input
+                      id="student-invitation"
+                      type="text"
+                      name="invitationCode"
+                      placeholder="Enter your invitation code"
+                      value={form.invitationCode}
+                      onChange={handleChange}
+                      required
+                    />
+                    <small className="an-auth-hint">Get this code from your college administrator.</small>
+                  </div>
                 </div>
               )}
 
-              <form
-                onSubmit={handleRegistrationSubmit}
-                className="space-y-4"
-              >
-                <div>
-                  <label
-                    htmlFor="role"
-                    className="mb-1 block text-sm font-medium text-gray-700"
-                  >
-                    Select your role
-                  </label>
-
-                  <select
-                    id="role"
-                    name="role"
-                    value={form.role}
-                    onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-3 outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-                  >
-                    <option value="student">Student</option>
-                    <option value="alumni">Alumni</option>
-                    <option value="admin">College Admin</option>
-                  </select>
+              {form.role === "alumni" && (
+                <div className="an-auth-role-details">
+                  <div className="an-auth-detail-heading">
+                    <UsersRound size={19} aria-hidden="true" />
+                    <span><strong>Alumni Registration</strong><small>Connect with the next generation.</small></span>
+                  </div>
+                  <div className="an-auth-field">
+                    <label htmlFor="alumni-invitation">College invitation code</label>
+                    <Input
+                      id="alumni-invitation"
+                      type="text"
+                      name="invitationCode"
+                      placeholder="Enter your invitation code"
+                      value={form.invitationCode}
+                      onChange={handleChange}
+                      required
+                    />
+                    <small className="an-auth-hint">Get this code from your college administrator.</small>
+                  </div>
                 </div>
+              )}
 
-                {form.role === "student" && (
-                  <>
-                    <h2 className="font-semibold text-gray-800">
-                      Student Registration
-                    </h2>
-
+              {form.role === "admin" && (
+                <div className="an-auth-role-details">
+                  <div className="an-auth-detail-heading">
+                    <ShieldCheck size={19} aria-hidden="true" />
+                    <span><strong>College Administrator</strong><small>Set up your verified college community.</small></span>
+                  </div>
+                  <div className="an-auth-field">
+                    <label htmlFor="college-name">College name</label>
                     <Input
-                      type="text"
-                      name="invitationCode"
-                      placeholder="College invitation code"
-                      value={form.invitationCode}
-                      onChange={handleChange}
-                      required
-                    />
-
-                    <p className="text-xs text-gray-500">
-                      Enter the invitation code provided by your college
-                      administrator.
-                    </p>
-                  </>
-                )}
-
-                {form.role === "alumni" && (
-                  <>
-                    <h2 className="font-semibold text-gray-800">
-                      Alumni Registration
-                    </h2>
-
-                    <Input
-                      type="text"
-                      name="invitationCode"
-                      placeholder="College invitation code"
-                      value={form.invitationCode}
-                      onChange={handleChange}
-                      required
-                    />
-
-                    <p className="text-xs text-gray-500">
-                      Enter the invitation code provided by your college
-                      administrator.
-                    </p>
-                  </>
-                )}
-
-                {form.role === "admin" && (
-                  <>
-                    <h2 className="font-semibold text-gray-800">
-                      College Admin Registration
-                    </h2>
-
-                    <Input
+                      id="college-name"
                       type="text"
                       name="collegeName"
                       placeholder="Enter college name"
@@ -456,111 +505,81 @@ function Signup() {
                       onChange={handleChange}
                       required
                     />
-
+                  </div>
+                  <div className="an-auth-field">
+                    <label htmlFor="admin-invitation">Admin authorization code</label>
                     <Input
+                      id="admin-invitation"
                       type="text"
                       name="adminInvitationCode"
-                      placeholder="Admin authorization / setup code"
+                      placeholder="Enter your setup code"
                       value={form.adminInvitationCode}
                       onChange={handleChange}
                       required
                     />
+                    <small className="an-auth-hint">Use the setup code issued to your college.</small>
+                  </div>
+                </div>
+              )}
 
-                    <p className="text-xs text-gray-500">
-                      Enter the authorized admin setup code. After successful
-                      registration, the server can generate the college
-                      invitation code to share with students and alumni.
-                    </p>
-                  </>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-lg bg-green-700 px-4 py-3 font-medium text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading
-                    ? "Please wait..."
-                    : form.role === "admin"
-                      ? "Create College Account"
-                      : "Complete Registration"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    if (googleCredential) {
-                      cancelGoogleRegistration();
-                    } else {
-                      setStep(1);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-700 hover:bg-gray-50"
-                >
-                  Back
-                </button>
-              </form>
-            </>
-          )}
-
-          {/* Show the generated college invitation code to the admin. */}
-          {createdCode && (
-            <div className="mt-5 rounded-lg border border-green-300 bg-green-50 p-4">
-              <h2 className="font-semibold text-green-800">
-                College registered successfully!
-              </h2>
-
-              <p className="mt-2 text-sm text-gray-600">
-                Share this generated invitation code with your students and
-                alumni.
-              </p>
-
-              <div className="mt-3 flex items-center gap-2">
-                <code className="flex-1 break-all rounded bg-white p-3 text-lg font-bold text-green-800">
-                  {createdCode}
-                </code>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(createdCode);
-                      toast.success("Code copied!");
-                    } catch {
-                      toast.error("Unable to copy code.");
-                    }
-                  }}
-                  className="rounded-lg bg-green-700 px-3 py-2 text-sm text-white hover:bg-green-800"
-                >
-                  Copy
-                </button>
-              </div>
-
+              <button type="submit" className="an-auth-submit" disabled={loading}>
+                {loading
+                  ? "Please wait..."
+                  : form.role === "admin"
+                    ? "Create College Account"
+                    : "Complete Registration"}
+                {!loading && <ArrowRight size={17} aria-hidden="true" />}
+              </button>
               <button
                 type="button"
-                onClick={() => navigate("/login")}
-                className="mt-4 w-full rounded-lg bg-green-700 px-4 py-3 font-medium text-white hover:bg-green-800"
+                disabled={loading}
+                onClick={() => {
+                  if (googleCredential) {
+                    cancelGoogleRegistration();
+                  } else {
+                    setStep(1);
+                  }
+                }}
+                className="an-auth-back"
               >
-                Go to Login
+                <ArrowLeft size={16} aria-hidden="true" /> Back to your details
+              </button>
+            </form>
+          </>
+        )}
+
+        {createdCode && (
+          <div className="an-auth-generated-code">
+            <h2>College registered successfully</h2>
+            <p>Share this invitation code with your students and alumni.</p>
+            <div>
+              <code>{createdCode}</code>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(createdCode);
+                    toast.success("Code copied!");
+                  } catch {
+                    toast.error("Unable to copy code.");
+                  }
+                }}
+              >
+                Copy
               </button>
             </div>
-          )}
+            <button type="button" className="an-auth-submit" onClick={() => navigate("/login")}>
+              Go to Login <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-          <p className="mt-5 text-center text-sm">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-medium text-green-700 hover:underline"
-            >
-              Login
-            </Link>
-          </p>
-        </div>
+        <p className="an-auth-switch">
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
       </div>
-
       <Toaster position="top-right" />
-    </div>
+    </AuthLayout>
   );
 }
 

@@ -6,6 +6,7 @@ import "./index.css";
 import LandingPage from "./views/LandingPage.jsx";
 import Login from "./views/auth/Login.jsx";
 import SignUp from "./views/auth/Signup.jsx";
+import ResetPassword from "./views/auth/ResetPassword.jsx";
 
 // Student views
 import StudentDashboard from "./views/student/StudentDashboard.jsx";
@@ -49,7 +50,9 @@ createRoot(document.getElementById("root")).render(
       {/* Public */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/admin/login" element={<Login adminOnly />} />
       <Route path="/signup" element={<SignUp />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
 
       <Route
         path="/community"
